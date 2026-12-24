@@ -1,26 +1,48 @@
-name: Render video
+name: Render Shot 3D
 
 on:
   workflow_dispatch:
+    inputs:
+      html_file:
+        description: "Path file HTML"
+        required: true
+        default: "Psikologi-diskon.html"
+      output_name:
+        description: "Nama file MP4 output"
+        required: true
+        default: "psikologi-diskon-3d.mp4"
+      fps:
+        description: "FPS render"
+        required: true
+        default: "24"
 
 jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Pasang alat
+          python-version: "3.11"
+
+      - name: Install FFmpeg & Playwright
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           pip install playwright
-          playwright install --with-deps chromium
-      - name: Render
-        run: python render.py Psikologi-diskon.html hasil.mp4
-      - uses: actions/upload-artifact@v6
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Render MP4
+        run: |
+          python3 render.py full "${{ inputs.html_file }}" "${{ inputs.output_name }}" "${{ inputs.fps }}"
+
+      - name: Upload MP4 Artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: video-final
-          path: hasil.mp4
+          name: rendered-video
+          path: "${{ inputs.output_name }}"
